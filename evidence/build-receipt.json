@@ -1,0 +1,6 @@
+{
+ "git_commit": "69ffa23ea85e6b7e07dfe0676a10529b3de2f240",
+ "command": "python build_database.py --source hpi_at_county.xlsx --db /home/inason/datapond-maintenance/fhfa-hpi-database/data/fhfa_hpi.duckdb",
+ "environment": "python 3.12.3, duckdb 1.5.1, Linux x86_64",
+ "built_at": "2026-12-26T19:56:32Z"
+}

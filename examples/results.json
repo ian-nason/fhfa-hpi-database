@@ -1,0 +1,213 @@
+{
+ "run_utc": "2026-12-26T19:58:34Z",
+ "inputs": {
+  "fhfa": "/home/inason/datapond-maintenance/fhfa-hpi-database/data/fhfa_hpi.duckdb",
+  "acs": "/mnt/c/Users/ignna/datapond-host-scratch/run-20261226b-fable/fhfa/census_acs5.duckdb",
+  "hmda": "/mnt/c/Users/ignna/datapond-host-scratch/run-20261226b-fable/fhfa/hmda.duckdb"
+ },
+ "pinned_revisions": {
+  "acs": "https://huggingface.co/datasets/Nason/census-acs5-database/resolve/51ada103fd8ea080c18f02868df1f1b33d3f9f7c/census_acs5.duckdb",
+  "hmda": "https://huggingface.co/datasets/Nason/hmda-database/resolve/80f422b08719c2d21b900fd7d55cbe5da0b9e1e9/hmda.duckdb"
+ },
+ "acs_county_universe": [
+  {
+   "columns": [
+    "fhfa_counties_numeric_change_2025",
+    "found_in_acs_county_universe"
+   ],
+   "rows": [
+    [
+     2612,
+     2612
+    ]
+   ]
+  }
+ ],
+ "hmda_purchase_linkage": [
+  {
+   "columns": [
+    "hmda_total_records",
+    "in_fhfa_numeric_change_counties",
+    "fhfa_counties_matched",
+    "well_formed_county_codes"
+   ],
+   "rows": [
+    [
+     13543606,
+     13126765,
+     2612,
+     13241683
+    ]
+   ]
+  },
+  {
+   "columns": [
+    "bucket",
+    "records",
+    "reconciles_to_total"
+   ],
+   "rows": [
+    [
+     "1_excluded_not_home_purchase",
+     6856501,
+     13543606
+    ],
+    [
+     "2_excluded_not_decisioned (4 withdrawn, 5 incomplete, 6 purchased loan, 7/8 preapproval)",
+     2328389,
+     13543606
+    ],
+    [
+     "3_excluded_missing_or_malformed_county_code",
+     66496,
+     13543606
+    ],
+    [
+     "4_excluded_county_without_numeric_2025_fhfa_change",
+     52908,
+     13543606
+    ],
+    [
+     "5_included",
+     4239312,
+     13543606
+    ]
+   ]
+  },
+  {
+   "columns": [
+    "change_decile",
+    "counties",
+    "change_min",
+    "change_max",
+    "purchase_applications",
+    "median_apps_per_county",
+    "origination_pct",
+    "denial_pct"
+   ],
+   "rows": [
+    [
+     1,
+     262,
+     "-23.97",
+     "-1.10",
+     226181,
+     215.0,
+     79.26,
+     17.16
+    ],
+    [
+     2,
+     262,
+     "-1.07",
+     "0.75",
+     737009,
+     483.0,
+     82.88,
+     13.64
+    ],
+    [
+     3,
+     261,
+     "0.75",
+     "1.89",
+     707404,
+     776.0,
+     83.85,
+     12.58
+    ],
+    [
+     4,
+     261,
+     "1.89",
+     "2.92",
+     563546,
+     753.0,
+     83.85,
+     12.75
+    ],
+    [
+     5,
+     261,
+     "2.92",
+     "3.82",
+     541856,
+     780.0,
+     85.17,
+     11.62
+    ],
+    [
+     6,
+     261,
+     "3.82",
+     "4.65",
+     396436,
+     566.0,
+     83.94,
+     12.8
+    ],
+    [
+     7,
+     261,
+     "4.66",
+     "5.58",
+     416050,
+     652.0,
+     84.83,
+     12.03
+    ],
+    [
+     8,
+     261,
+     "5.59",
+     "6.94",
+     432276,
+     709.0,
+     85.08,
+     11.67
+    ],
+    [
+     9,
+     261,
+     "6.94",
+     "9.69",
+     154743,
+     326.0,
+     80.79,
+     15.21
+    ],
+    [
+     10,
+     261,
+     "9.69",
+     "53.04",
+     63811,
+     184.0,
+     72.86,
+     21.82
+    ]
+   ]
+  },
+  {
+   "columns": [
+    "counties",
+    "spearman_change_vs_apps",
+    "counties_ge50_decisioned",
+    "spearman_change_vs_denial_rate_ge50"
+   ],
+   "rows": [
+    [
+     2612,
+     -0.1033012070654512,
+     2554,
+     -0.0352348807103704
+    ]
+   ]
+  }
+ ],
+ "reconciliation": {
+  "sum_of_buckets": 13543606,
+  "hmda_total_records": 13543606,
+  "exact": true
+ }
+}
