@@ -2,3 +2,7 @@ data/
 __pycache__/
 *.duckdb
 *.duckdb.wal
+evidence/build-receipt.json
+evidence/release-manifest.json
+evidence/pytest-receipt.txt
+evidence/publish-receipt.txt
