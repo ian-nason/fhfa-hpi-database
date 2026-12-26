@@ -25,7 +25,7 @@
 -- dataset is a 2020-2024 FIVE-YEAR window - a different period from this
 -- single-year change.
 --
--- ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/<REV>/fhfa_hpi.duckdb' AS db (READ_ONLY);
+-- ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/7c87a10dedc80fb827b1b9e57412f85fd19a6e31/fhfa_hpi.duckdb' AS db (READ_ONLY);
 -- ATTACH 'https://huggingface.co/datasets/Nason/hmda-database/resolve/80f422b08719c2d21b900fd7d55cbe5da0b9e1e9/hmda.duckdb' AS hmda (READ_ONLY);
 
 -- ---------- PART A: full-file linkage denominator ----------

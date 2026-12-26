@@ -8,7 +8,7 @@
 -- different periods; this join is a geography-universe check, not a
 -- same-period comparison.
 --
--- ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/<REV>/fhfa_hpi.duckdb' AS db (READ_ONLY);
+-- ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/7c87a10dedc80fb827b1b9e57412f85fd19a6e31/fhfa_hpi.duckdb' AS db (READ_ONLY);
 -- ATTACH 'https://huggingface.co/datasets/Nason/census-acs5-database/resolve/51ada103fd8ea080c18f02868df1f1b33d3f9f7c/census_acs5.duckdb' AS acs (READ_ONLY);
 
 WITH f AS (
