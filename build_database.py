@@ -261,9 +261,43 @@ def main() -> int:
             source_row INTEGER NOT NULL,
             PRIMARY KEY (vintage, fips, year)
         )""")
-    con.executemany(
-        "INSERT INTO hpi_county VALUES (?,?,?,?,?,?,?,?,?,?)",
-        [(vintage, *r) for r in data])
+    # Bulk insert via a registered pandas frame (executemany is per-row and
+    # takes tens of minutes on 106k rows; this is sub-second). The decimal
+    # columns are carried as their exact source TEXT and cast in SQL to
+    # DECIMAL(10,2) — the cast is exact because the round-trip gate above
+    # already proved every value has at most two decimals.
+    import pandas as pd
+    frame = pd.DataFrame({
+        "vintage": [vintage] * len(data),
+        "state": [r[0] for r in data],
+        "county": [r[1] for r in data],
+        "fips": [r[2] for r in data],
+        "year": [r[3] for r in data],
+        "annual_change_pct": [None if r[4] is None else str(r[4]) for r in data],
+        "hpi": [None if r[5] is None else str(r[5]) for r in data],
+        "hpi_1990_base": [None if r[6] is None else str(r[6]) for r in data],
+        "hpi_2000_base": [None if r[7] is None else str(r[7]) for r in data],
+        "source_row": [r[8] for r in data],
+    })
+    con.register("staged_rows", frame)
+    con.execute("""
+        INSERT INTO hpi_county
+        SELECT vintage, state, county, fips, CAST(year AS INTEGER),
+               CAST(annual_change_pct AS DECIMAL(10,2)), CAST(hpi AS DECIMAL(10,2)),
+               CAST(hpi_1990_base AS DECIMAL(10,2)), CAST(hpi_2000_base AS DECIMAL(10,2)),
+               CAST(source_row AS INTEGER)
+        FROM staged_rows""")
+    con.unregister("staged_rows")
+    # exact-value round-trip of what was WRITTEN vs the parsed source tokens
+    # (DECIMAL(10,2) renders '100' as '100.00', so compare as Decimal, not text)
+    written = dict(con.execute(
+        "SELECT source_row, CAST(hpi AS VARCHAR) FROM hpi_county WHERE vintage = ? AND hpi IS NOT NULL",
+        [vintage]).fetchall())
+    mism = sum(1 for r in data
+               if r[5] is not None and (r[8] not in written
+                                        or decimal.Decimal(written[r[8]]) != r[5]))
+    checks.check("db: written hpi values equal the parsed source values exactly",
+                 mism == 0, f"{mism} mismatches")
 
     con.execute("""
         CREATE TABLE vintages (
