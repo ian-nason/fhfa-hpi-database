@@ -1,0 +1,39 @@
+{
+  "derived_from": {
+    "note": "downloaded directly from fhfa.gov by run-20261226b-fable lane fhfa; HTTP 200 plain client; bytes matched Content-Length exactly; sha256 and size equal the codex-audit-20261226 source-tests.json record for the same URL (same vintage)"
+  },
+  "dataset_page": "https://www.fhfa.gov/data/hpi/datasets",
+  "citation_guidance": "https://www.fhfa.gov/document/d/hpi/hpi-faqs",
+  "access_note": "The FHFA datasets page serves one canonical county workbook URL (no dated editions); the vintage is the 'Last updated:' note inside the workbook. The page labels the series 'Counties (Developmental Index; Not Seasonally Adjusted)'; the workbook title calls the same series 'Experimental'.",
+  "files": [
+    {
+      "file": "hpi_at_county.xlsx",
+      "url": "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx",
+      "sha256": "534e9fd3224c4d9365300cc1be471bcfe4455b72311263a35e9cb50adf79afd1",
+      "bytes": 5334194,
+      "retrieved_utc": "2026-12-26T19:44:29Z",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "last_modified": null,
+      "sheet": "county",
+      "vintage_note": "Last updated: March 31, 2026.",
+      "vintage": "2026-03-31"
+    }
+  ],
+  "controls": {
+    "note": "Dated controls for the 2026-03-31 vintage only (codex-audit-20261226). A future vintage carries its own counts; never force a new vintage to match these.",
+    "vintage": "2026-03-31",
+    "header_fields": ["State", "County", "FIPS code", "Year", "Annual Change (%)", "HPI", "HPI with 1990 base", "HPI with 2000 base"],
+    "rows": 106252,
+    "unique_fips_year": 106252,
+    "counties": 2795,
+    "year_min": 1975,
+    "year_max": 2025,
+    "latest_year_rows": 2795,
+    "latest_year_numeric_index": 2677,
+    "latest_year_numeric_change": 2612,
+    "latest_year_fips_valid": 2795
+  },
+  "coverage": {
+    "data_date_range": "1975-2025 (annual; March 31, 2026 vintage)"
+  }
+}

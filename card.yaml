@@ -1,0 +1,64 @@
+repo: Nason/fhfa-hpi-database
+file: fhfa_hpi.duckdb
+pretty_name: FHFA Annual County House Price Index (Experimental All-Transactions, NSA, 1975-2025)
+license: other
+license_name: public-fhfa-data-hpi-attribution
+license_link: https://www.fhfa.gov/document/d/hpi/hpi-faqs
+tags: [fhfa, hpi, house-price-index, housing, county, fips, real-estate, home-prices, appreciation, annual, experimental, public-data, duckdb]
+size_category: 100K<n<1M
+alias: db
+dataset_id: fhfa-hpi
+intro: |
+  The Federal Housing Finance Agency **annual county house price index**
+  (FHFA HPI®) — the **experimental** (labelled *"Developmental Index"* on the
+  current [FHFA datasets page](https://www.fhfa.gov/data/hpi/datasets)),
+  **nominal**, **all-transactions**, **not-seasonally-adjusted** county
+  series, from the official workbook
+  [`hpi_at_county.xlsx`](https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx)
+  (vintage note inside the file: *"Last updated: March 31, 2026."*).
+
+  * `hpi_county` — one row per **vintage × county FIPS × year**: 106,252
+    county-years, 2,795 counties, 1975–2025. FIPS is TEXT with leading
+    zeros. `annual_change_pct` is the published *Annual Change (%)* in
+    **percentage points**, exactly as published; `hpi` is the index with
+    base 100 at the county's **first recorded year**; `hpi_1990_base` /
+    `hpi_2000_base` rebase the same index to 100 in 1990 / 2000. All four
+    are DECIMAL(10,2) — every published value has at most two decimals and
+    round-trips exactly. Missing county-years are NULL (the source
+    documents `.` as its missing token; in this vintage missing values are
+    empty cells). The header is located by field names, never by position.
+  * `vintages` — one row per workbook vintage: the verbatim
+    *"Last updated:"* note, counts, per-column missing-cell census, and the
+    exact source identity (URL, SHA-256, bytes, retrieval instant).
+  * `workbook_notes` — the verbatim preamble notes (series title, FHFA's
+    methodology/missing-value note, vintage note, NSA label).
+  * `sources` — exact source identities. View `hpi_county_latest` selects
+    the newest vintage.
+
+  **Revisions.** FHFA revises earlier years when new data or technical
+  adjustments arrive. Revisions are shipped as a **new vintage appended
+  under a new `vintage` value** — earlier vintages are never overwritten.
+  This release contains the single March 31, 2026 vintage.
+
+  **Caveats.** The series is **experimental/developmental**. An index is
+  **not a dollar amount**. Never compare index **levels** across different
+  base years: the plain `hpi` column's base year (first recorded year)
+  differs by county, so cross-county level comparisons need the 1990- or
+  2000-base columns, which are themselves missing where the county index
+  was missing in the base year. Annual changes are identical across the
+  three index columns. Indexes are calibrated from appraisal values and
+  sales prices of mortgages bought or guaranteed by Fannie Mae and Freddie
+  Mac; small-sample county-years are not reported.
+
+  **Attribution.** Public FHFA data. Cite the **FHFA House Price Index
+  (FHFA HPI®)** per the
+  [HPI FAQ citation guidance](https://www.fhfa.gov/document/d/hpi/hpi-faqs).
+quick_start_sql: |
+  -- Ten counties with the largest published 2025 annual price change
+  SELECT state, county, fips, annual_change_pct
+  FROM db.hpi_county
+  WHERE year = 2025 AND annual_change_pct IS NOT NULL
+  ORDER BY annual_change_pct DESC
+  LIMIT 10;
+footer: |
+  Build pipeline and documentation: https://github.com/ian-nason/fhfa-hpi-database
