@@ -49,12 +49,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/home/inason/datapond-maintenance/datapond-build/src")
-
-import duckdb  # noqa: E402
-from datapond_build import (Checker, build_columns_table, connect,  # noqa: E402
+import duckdb
+from datapond_build import (Checker, build_columns_table, connect,
                             ensure_metadata, export_dictionary)
-from datapond_build.publish import detect_build_provenance  # noqa: E402
+from datapond_build.publish import detect_build_provenance
 
 REPO = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / "tools"))

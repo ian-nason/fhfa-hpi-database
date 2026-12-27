@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Clean install of the pinned dependencies
+        run: uv sync --locked
+      - name: Published database, by revision and hash
+        run: |
+          mkdir -p data
+          curl -fsSL -o data/fhfa_hpi.duckdb https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/7c87a10dedc80fb827b1b9e57412f85fd19a6e31/fhfa_hpi.duckdb
+          echo "f30e024de9e668db3798e8ceccc6e2fa7d809664449ec1e0e01092c0d5da3a5f  data/fhfa_hpi.duckdb" | sha256sum -c
+      - run: uv run pytest -q
+
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [1, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "duckdb>=1.5,<1.6"
+      - name: Run every example in a fresh session and compare with the expected results
+        run: python examples/run_examples.py --threads ${{ matrix.threads }}

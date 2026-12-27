@@ -50,10 +50,14 @@ identical across the three index columns.
 
 ## Usage
 
+Dependencies are pinned in `pyproject.toml` and `uv.lock`, including the shared
+[`datapond-build`](https://github.com/datapond-db/datapond-build) library.
+
 ```
-python build_database.py --source /path/to/hpi_at_county.xlsx
-python -m pytest tests/ -q
-python publish_to_hf.py
+uv sync --locked
+uv run python build_database.py --source /path/to/hpi_at_county.xlsx
+uv run pytest -q
+uv run python publish_to_hf.py
 ```
 
 ## Attribution
@@ -63,7 +67,7 @@ Public FHFA data. Cite the **FHFA House Price Index (FHFA HPI®)** per the
 
 ## Examples
 
-`examples/` holds the tested linkage examples against the live
+`examples/` holds SQL that runs as is in a fresh DuckDB session, linking to the
 `census-acs5` and `hmda` datapond datasets (coverage denominator across the
 full 2025 HMDA loan file, and a documented purchase-loan example with full
 exclusion reconciliation).

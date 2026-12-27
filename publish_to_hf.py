@@ -13,8 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/home/inason/datapond-maintenance/datapond-build/src")
-import datapond_build.publish as pub  # noqa: E402
+import datapond_build.publish as pub
 
 
 def main() -> int:

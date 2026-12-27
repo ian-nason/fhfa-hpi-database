@@ -1,10 +1,11 @@
 # fhfa-hpi examples
 
-Both examples run against **pinned live datapond artifacts** (the registry
-attach URLs recorded in the SQL headers). The tested run of 2026-12-26 used
-local copies of those exact revisions, hash-verified against the Hub's LFS
-SHA-256 before querying (`run_examples.py --fhfa ... --acs ... --hmda ...`);
-`results.json` is its verbatim output.
+Each SQL file runs as is in a fresh DuckDB session: it attaches its own inputs
+from Hugging Face at fixed revisions. Paste it into the DuckDB CLI, or run
+`python examples/run_examples.py`, which also compares the output with
+`results.json`. The HMDA file scans four columns of 13.5 million records, so it
+takes longer than the ACS one. `--fhfa`, `--acs` and `--hmda` accept local copies
+of the same files.
 
 ## 1. `acs_county_universe.sql` — ACS county-universe membership
 
@@ -40,16 +41,33 @@ convention the hmda dataset itself documents). Exclusions reconcile exactly:
 Applications are **aggregated by county before joining** to the single 2025
 FHFA annual change. Descriptive results (all 2,612 counties joined):
 
-* By decile of 2025 annual price change, purchase-application volume is
-  hump-shaped: the middle deciles carry the most applications (decile 3:
-  707k), both tails the least (decile 1, price declines to −1.10pp: 226k;
-  decile 10, +9.69pp and above: 64k — mostly small counties, median 184
-  applications). Origination share is lowest (72.9%) and denial share
-  highest (21.8%) in the top-appreciation decile.
+| decile of 2025 price change | counties | change, pp | applications | median per county | originated, % | denied, % |
+|---:|---:|---|---:|---:|---:|---:|
+| 1 | 262 | −23.97 to −1.10 | 226,181 | 215 | 79.26 | 17.16 |
+| 2 | 262 | −1.07 to 0.75 | 737,009 | 483 | 82.88 | 13.64 |
+| 3 | 261 | 0.75 to 1.89 | 707,461 | 776 | 83.84 | 12.59 |
+| 4 | 261 | 1.89 to 2.92 | 569,045 | 759 | 83.92 | 12.69 |
+| 5 | 261 | 2.92 to 3.82 | 537,646 | 775 | 85.15 | 11.65 |
+| 6 | 261 | 3.82 to 4.65 | 395,090 | 566 | 83.90 | 12.82 |
+| 7 | 261 | 4.66 to 5.58 | 416,050 | 652 | 84.83 | 12.03 |
+| 8 | 261 | 5.59 to 6.94 | 432,276 | 709 | 85.08 | 11.67 |
+| 9 | 261 | 6.94 to 9.69 | 154,759 | 326 | 80.78 | 15.22 |
+| 10 | 261 | 9.69 to 53.04 | 63,795 | 184 | 72.88 | 21.81 |
+
+* Applications are concentrated in deciles 2 and 3 and lowest in decile 10,
+  which is mostly small counties. That decile also has the lowest origination
+  share and the highest denial share.
 * Rank correlations are weak: Spearman(annual change, purchase
-  applications) = **−0.10** over 2,612 counties;
-  Spearman(annual change, denial rate) = **−0.04** over the 2,554 counties
+  applications) = **−0.10305** over 2,612 counties;
+  Spearman(annual change, denial rate) = **−0.03534** over the 2,554 counties
   with ≥ 50 decisioned purchase applications.
+
+**How ties are handled.** Published changes have two decimals, so many counties
+share the same value. Deciles hold equal numbers of counties, which means a
+boundary can split a group of tied counties (deciles 2 and 3 both contain
+counties at 0.75). Tied counties are ordered by FIPS, so the split is the same
+on every run but carries no economic meaning. The Spearman correlations give tied
+counties their average rank.
 
 **Reading notes.** These are cross-sectional descriptive associations only —
 nothing here identifies a causal effect of price changes on application

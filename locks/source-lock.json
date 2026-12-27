@@ -1,6 +1,6 @@
 {
   "derived_from": {
-    "note": "downloaded directly from fhfa.gov by run-20261226b-fable lane fhfa; HTTP 200 plain client; bytes matched Content-Length exactly; sha256 and size equal the codex-audit-20261226 source-tests.json record for the same URL (same vintage)"
+    "note": "downloaded directly from fhfa.gov; size matched Content-Length exactly; sha256 and size confirmed by a second independent download"
   },
   "dataset_page": "https://www.fhfa.gov/data/hpi/datasets",
   "citation_guidance": "https://www.fhfa.gov/document/d/hpi/hpi-faqs",
@@ -20,7 +20,7 @@
     }
   ],
   "controls": {
-    "note": "Dated controls for the 2026-03-31 vintage only (codex-audit-20261226). A future vintage carries its own counts; never force a new vintage to match these.",
+    "note": "Dated controls for the 2026-03-31 vintage only. A future vintage carries its own counts; never force a new vintage to match these.",
     "vintage": "2026-03-31",
     "header_fields": ["State", "County", "FIPS code", "Year", "Annual Change (%)", "HPI", "HPI with 1990 base", "HPI with 2000 base"],
     "rows": 106252,
