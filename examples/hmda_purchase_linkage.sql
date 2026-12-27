@@ -1,34 +1,18 @@
--- fhfa-hpi example 2: HMDA linkage.
---
--- PART A - linkage DENOMINATOR across the FULL 2025 HMDA loan file (all
--- 13,543,606 records, every loan purpose and action): how many records fall
--- in the 2,612 counties that have a numeric 2025 FHFA annual change.
--- Expected (2026-12-26, hmda revision 80f422b0..., fhfa vintage 2026-03-31):
---   total 13,543,606 | in FHFA counties 13,126,765 |
---   counties 2,612   | well-formed 5-digit county codes 13,241,683.
---
--- PART B - substantive example on a DOCUMENTED PURCHASE-LOAN UNIVERSE:
---   loan_purpose = 1 (Home purchase) AND action_taken IN (1,2,3)
---   (originated / approved-not-accepted / denied = decisioned applications;
---   purchased loans (6), withdrawals (4), incomplete files (5) and
---   preapproval actions (7,8) are excluded - the same decisioned-denominator
---   convention the hmda dataset documents for its county_outcomes view).
--- County codes are separated into well-formed 5-digit codes vs missing/'NA'.
--- Applications are AGGREGATED BY COUNTY FIRST, then joined to the single
--- 2025 FHFA annual change. Exclusions reconcile exactly to the total.
---
--- Reading notes (descriptive only, no causal claims): the FHFA change is a
--- calendar-2025 house-price movement from a repeat-valuation index; HMDA
--- counts are activity-year-2025 application flows. A cross-sectional
--- association between them describes where applications and price changes
--- co-occur; it does not say one causes the other. The census-acs5 companion
--- dataset is a 2020-2024 FIVE-YEAR window - a different period from this
--- single-year change.
---
--- ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/7c87a10dedc80fb827b1b9e57412f85fd19a6e31/fhfa_hpi.duckdb' AS db (READ_ONLY);
--- ATTACH 'https://huggingface.co/datasets/Nason/hmda-database/resolve/80f422b08719c2d21b900fd7d55cbe5da0b9e1e9/hmda.duckdb' AS hmda (READ_ONLY);
+-- 2025 FHFA county price changes and HMDA applications
+-- Runs as is in a fresh DuckDB session. Every input is attached at a fixed revision.
+INSTALL httpfs;
+LOAD httpfs;
+ATTACH 'https://huggingface.co/datasets/Nason/fhfa-hpi-database/resolve/7c87a10dedc80fb827b1b9e57412f85fd19a6e31/fhfa_hpi.duckdb' AS db (READ_ONLY);
+ATTACH 'https://huggingface.co/datasets/Nason/hmda-database/resolve/80f422b08719c2d21b900fd7d55cbe5da0b9e1e9/hmda.duckdb' AS hmda (READ_ONLY);
 
--- ---------- PART A: full-file linkage denominator ----------
+-- Part A counts all application records. The subsequent examples keep only
+-- home purchase applications with action 1, 2 or 3 and a matched county.
+-- Deciles hold equal numbers of counties. Many counties share the same published
+-- change, so a decile boundary can fall inside a group of tied counties. Ties are
+-- ordered by FIPS, which fixes the split but gives it no economic meaning.
+-- Correlations assign tied observations their average rank. The denial-rate
+-- sample is limited to counties with at least 50 decisioned applications.
+-- Results describe associations in the observed sample.
 WITH x AS (
     SELECT county_code AS geoid, count(*) AS n
     FROM hmda.applications
@@ -88,7 +72,7 @@ joined AS (
     FROM by_county c JOIN fhfa f USING (geoid)
 ),
 deciled AS (
-    SELECT *, ntile(10) OVER (ORDER BY annual_change_pct) AS change_decile
+    SELECT *, ntile(10) OVER (ORDER BY annual_change_pct, geoid) AS change_decile
     FROM joined
 )
 SELECT change_decile,
@@ -122,14 +106,14 @@ joined AS (
            c.denied * 1.0 / c.purchase_applications AS denial_rate
     FROM by_county c JOIN fhfa f USING (geoid)
 ),
-ranked_all AS (        -- Spearman = Pearson over ranks
-    SELECT rank() OVER (ORDER BY chg) AS r_chg,
-           rank() OVER (ORDER BY purchase_applications) AS r_apps
+ranked_all AS (        -- Midranks give tied observations their average rank
+    SELECT rank() OVER (ORDER BY chg) + (count(*) OVER (PARTITION BY chg) - 1) / 2.0 AS r_chg,
+           rank() OVER (ORDER BY purchase_applications) + (count(*) OVER (PARTITION BY purchase_applications) - 1) / 2.0 AS r_apps
     FROM joined
 ),
 ranked_ge50 AS (       -- denial-rate association only where >= 50 decisioned
-    SELECT rank() OVER (ORDER BY chg) AS r_chg,
-           rank() OVER (ORDER BY denial_rate) AS r_den
+    SELECT rank() OVER (ORDER BY chg) + (count(*) OVER (PARTITION BY chg) - 1) / 2.0 AS r_chg,
+           rank() OVER (ORDER BY denial_rate) + (count(*) OVER (PARTITION BY denial_rate) - 1) / 2.0 AS r_den
     FROM joined WHERE purchase_applications >= 50
 )
 SELECT (SELECT count(*) FROM joined)                       AS counties,

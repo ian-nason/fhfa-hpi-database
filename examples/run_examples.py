@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Execute the fhfa-hpi examples and write examples/results.json.
+"""Run the example SQL files and compare them with results.json.
 
-By default attaches the PUBLIC pinned artifacts over httpfs. For a local run,
-pass hash-verified local copies of the SAME pinned revisions:
+  python examples/run_examples.py                     # both files, all threads
+  python examples/run_examples.py --threads 1 acs_county_universe
+  python examples/run_examples.py --out results.json  # write results instead
 
-  python run_examples.py --fhfa ../data/fhfa_hpi.duckdb \
-      --acs /path/census_acs5.duckdb --hmda /path/hmda.duckdb
+Each file runs in its own DuckDB session and attaches its own inputs from
+Hugging Face at fixed revisions. To use local copies of those same files:
 
-The SQL files are the documentation of record; this runner splits them on
-';' and replays every statement, recording each result set.
+  python examples/run_examples.py --fhfa fhfa_hpi.duckdb \
+      --acs census_acs5.duckdb --hmda hmda.duckdb
+
+Only duckdb is required.
 """
-from __future__ import annotations
-
 import argparse
-import datetime as dt
 import json
 import re
 from decimal import Decimal
@@ -22,71 +22,83 @@ from pathlib import Path
 import duckdb
 
 HERE = Path(__file__).resolve().parent
-
-PINS = {
-    "acs": "https://huggingface.co/datasets/Nason/census-acs5-database/resolve/51ada103fd8ea080c18f02868df1f1b33d3f9f7c/census_acs5.duckdb",
-    "hmda": "https://huggingface.co/datasets/Nason/hmda-database/resolve/80f422b08719c2d21b900fd7d55cbe5da0b9e1e9/hmda.duckdb",
-}
+EXPECTED = HERE / "results.json"
+NAMES = ("acs_county_universe", "hmda_purchase_linkage")
+ALIASES = {"fhfa": "db", "acs": "acs", "hmda": "hmda"}
 
 
-def jsonable(v):
-    if isinstance(v, Decimal):
-        return str(v)
-    return v
+def localize(sql, paths):
+    """Point an ATTACH already in the file at a local copy; never add a second one."""
+    for option, path in paths.items():
+        pattern = rf"^ATTACH '[^']+' AS {ALIASES[option]} \(READ_ONLY\);"
+        if path and re.search(pattern, sql, re.M):
+            quoted = str(path).replace("'", "''")
+            sql = re.sub(pattern, lambda m: f"ATTACH '{quoted}' AS {ALIASES[option]} (READ_ONLY);",
+                         sql, flags=re.M)
+    return sql
 
 
-def run_file(con, path: Path) -> list:
-    # strip -- comment lines BEFORE splitting (comments may contain ';')
-    sql = re.sub(r"^\s*--.*$", "", path.read_text(), flags=re.M)
+def run_sql(sql, threads=None):
+    """Result sets of every SELECT in sql, from one fresh session."""
+    con = duckdb.connect(config={"threads": threads} if threads else {})
     out = []
-    for stmt in sql.split(";"):
-        body = stmt.strip()
-        if not body:
-            continue
-        cur = con.execute(body)
-        cols = [d[0] for d in cur.description]
-        rows = [[jsonable(v) for v in r] for r in cur.fetchall()]
-        out.append({"columns": cols, "rows": rows})
+    for stmt in con.extract_statements(sql):
+        cur = con.execute(stmt)
+        if stmt.type == duckdb.StatementType.SELECT:
+            out.append({"columns": [d[0] for d in cur.description],
+                        "rows": [[str(v) if isinstance(v, Decimal) else v for v in r]
+                                 for r in cur.fetchall()]})
+    con.close()
     return out
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--fhfa", default=str(HERE.parent / "data" / "fhfa_hpi.duckdb"))
-    ap.add_argument("--acs", default=PINS["acs"])
-    ap.add_argument("--hmda", default=PINS["hmda"])
-    ap.add_argument("--out", default=str(HERE / "results.json"))
+def same(a, b):
+    """Exact comparison, except 1e-12 between floating-point values."""
+    if isinstance(a, float) and isinstance(b, float):
+        return abs(a - b) <= 1e-12
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(same, a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    return type(a) is type(b) and a == b
+
+
+def check_totals(name, results):
+    """The denominators must close, whatever the expected file says."""
+    if name == "acs_county_universe":
+        found, total = results[0]["rows"][0]
+        assert found == total, results[0]
+    else:
+        total = results[0]["rows"][0][0]
+        assert sum(r[1] for r in results[1]["rows"]) == total, results[1]
+        included = results[1]["rows"][-1][1]
+        assert sum(r[4] for r in results[2]["rows"]) == included, results[2]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("names", nargs="*", metavar="example", help=", ".join(NAMES))
+    for option in ALIASES:
+        ap.add_argument(f"--{option}", help="local copy of this input")
+    ap.add_argument("--threads", type=int)
+    ap.add_argument("--out", help="write results here instead of comparing")
     args = ap.parse_args()
-
-    con = duckdb.connect()
-    con.execute(f"ATTACH '{args.fhfa}' AS db (READ_ONLY)")
-    con.execute(f"ATTACH '{args.acs}' AS acs (READ_ONLY)")
-    con.execute(f"ATTACH '{args.hmda}' AS hmda (READ_ONLY)")
-
-    results = {
-        "run_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "inputs": {"fhfa": args.fhfa, "acs": args.acs, "hmda": args.hmda},
-        "pinned_revisions": PINS,
-        "acs_county_universe": run_file(con, HERE / "acs_county_universe.sql"),
-        "hmda_purchase_linkage": run_file(con, HERE / "hmda_purchase_linkage.sql"),
-    }
-
-    # reconciliation gate: exclusion buckets must sum exactly to the total
-    recon = results["hmda_purchase_linkage"][1]
-    total = sum(r[1] for r in recon["rows"])
-    denom = results["hmda_purchase_linkage"][0]["rows"][0][0]
-    assert total == denom, (total, denom)
-    results["reconciliation"] = {"sum_of_buckets": total, "hmda_total_records": denom, "exact": True}
-
-    # acceptance gate: ACS universe full membership
-    a = results["acs_county_universe"][0]["rows"][0]
-    assert a[0] == a[1], a
-
-    Path(args.out).write_text(json.dumps(results, indent=1))
-    print(f"wrote {args.out}; buckets reconcile to {total:,}; ACS membership {a[0]}/{a[1]}")
-    return 0
+    paths = {k: getattr(args, k) for k in ALIASES}
+    expected, results, failed = json.loads(EXPECTED.read_text()), {}, []
+    for name in args.names or NAMES:
+        sql = localize((HERE / f"{name}.sql").read_text(), paths)
+        got = results[name] = run_sql(sql, args.threads)
+        check_totals(name, got)
+        ok = same(got, expected[name])
+        print(f"{name}: {len(got)} result sets, {'match' if ok else 'DIFFERENT'}")
+        if not ok:
+            failed.append(name)
+    if args.out:
+        Path(args.out).write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n")
+        return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    import sys
-    sys.exit(main())
+    raise SystemExit(main())
